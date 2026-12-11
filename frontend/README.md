@@ -236,3 +236,16 @@ UPDATES:
   - Add `is_blocked` (true if you blocked them) to the profile response
   - Blocking should remove follows/follow requests both ways, and hide each other's posts, comments and notifications
   - If they blocked you, returning 404 for their profile is fine (shows "User not found")
+
+## Final touch-ups 11/21 - MM (actually applied 11/22)
+- The 11/21 PR unzipped into a stray `frontend/frontend/` folder, so none of it reached the real files and this README got replaced by the root one. Fixed 11/22: stray folder deleted, this README restored, and the changes below merged into the current files (keeping RT's 11/22 single-theme fix).
+- **Deactivate account** at the bottom of Settings: password + confirm, then logs you out. Uses `POST /api/profile/me/deactivate/`. Logging in again brings the account back.
+- **"Followed by Bob, Cy and 1 other you follow"** under the counts on other people's profiles. Uses `GET /api/profile/<username>/mutuals/`.
+- **Blocked profiles:** the backend shows them as "User not found", so that page now points to Settings > Blocked users. Removed the leftover `is_blocked` loading code.
+- Removed old TODO notes that were already done.
+- Checked every page at desktop and phone width: Log out button no longer wraps on phones, Mod tools title no longer squeezes on phones, deactivation reason box has a label.
+
+## Requested changes 11/22 - MM
+- **Create account:** fields are now Email, Username, Password, Confirm password, then First and Last name.
+- **Mods can deactivate accounts:** the mod "Ban" is now called **Deactivate** everywhere on the site (profile ⋯ menu "Deactivate (mod)", status page "Deactivate account", history). Same backend: it's still `POST/DELETE /api/profile/<username>/ban/`, and only a mod can reactivate it.
+- **Mod tools > Deactivated** (was "Ban list"): every account a mod deactivated. Click one to see why and reactivate it. Self-deactivated accounts aren't listed. Mod log filter "Bans" is now "Deactivations".

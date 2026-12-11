@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Profile, Follow, FollowRequest
+from .models import Profile, Follow, FollowRequest, Block
 from django.contrib.auth import get_user_model
 User = get_user_model()
 
@@ -43,7 +43,6 @@ class PublicProfileSerializer(serializers.ModelSerializer):
                 'following_count',
                 'created_at',
                 'theme',
-                'site_theme',
                 'background_picture',
                 ]
         read_only_fields = fields
@@ -76,6 +75,14 @@ class OwnerProfileSerializer(serializers.ModelSerializer):
     def validate_right_picture(self, value):
         return self._validate_image(value)
 
+    # only accept theme ids from frontend/src/data/themes.js
+    THEME_IDS = {'classic', 'aurora', 'sunset', 'glacier', 'midnight'}
+
+    def validate_theme(self, value):
+        if value not in self.THEME_IDS:
+            raise serializers.ValidationError("Unknown theme.")
+        return value
+
     def update(self, instance, validated_data):
         user_data = validated_data.pop('user', {})
         if user_data:
@@ -102,7 +109,6 @@ class OwnerProfileSerializer(serializers.ModelSerializer):
             'following_count',
             'created_at',
             'theme',
-            'site_theme',
             'right_picture',
             'right_picture_flip',
             'right_picture_tile',
@@ -164,6 +170,13 @@ class FollowListSerializer(serializers.ModelSerializer):
         model = Profile
         fields = ["username", "first_name", "last_name", "bio",
                   "profile_picture", "followed_at", "is_following", "is_requested"]
+
+
+class FollowSuggestionSerializer(FollowListSerializer):
+    class Meta(FollowListSerializer.Meta):
+        fields = ["username", "first_name", "last_name", "bio",
+                  "profile_picture", "visibility", "is_following", "is_requested"]
+
         
 #this includes serialization regarding follow info as well
 class ProfileDetailSerializer(PublicProfileSerializer):
@@ -269,3 +282,19 @@ class ChangePasswordSerializer(serializers.ModelSerializer):
         new_password = validated_data.pop('new_password')
         instance.set_password(new_password)
         return super().update(instance, validated_data)
+
+
+class SelfDeactivateSerializer(serializers.Serializer):
+    password = serializers.CharField(write_only=True)
+
+
+# /api/profile/me/blocks/
+class BlockSerializer(serializers.ModelSerializer):
+    username = serializers.ReadOnlyField(source='blocked.username')
+    first_name = serializers.ReadOnlyField(source='blocked.first_name')
+    last_name = serializers.ReadOnlyField(source='blocked.last_name')
+    profile_picture = serializers.ImageField(source='blocked.profile.profile_picture', read_only=True)
+
+    class Meta:
+        model = Block
+        fields = ['id', 'username', 'first_name', 'last_name', 'profile_picture', 'created_at']
